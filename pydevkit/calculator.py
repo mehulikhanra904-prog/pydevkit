@@ -1,3 +1,8 @@
+import re
+
+_NUMBER = re.compile(r"\s*([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)\s*")
+
+
 def add(a: float, b: float) -> float:
     return a + b
 
@@ -18,28 +23,32 @@ def divide(a: float, b: float) -> float:
 
 
 def calculate(expression: str) -> float:
-    expression = expression.replace(" ", "")
+    """Evaluate a sum of products, applying equal-precedence operators left to right."""
+    total = 0.0
+    term = 0.0
+    operator = "+"
+    pos = 0
+    first = True
+    while True:
+        match = _NUMBER.match(expression, pos)
+        if not match:
+            raise ValueError("Invalid expression.")
+        value = float(match.group(1))
+        if operator == "*":
+            term = multiply(term, value)
+        elif operator == "/":
+            term = divide(term, value)
+        else:
+            total = add(total, term)
+            term = value if operator == "+" else subtract(0.0, value)
 
-    for operator in ["+", "-", "*", "/"]:
-        if operator in expression:
-            parts = expression.split(operator)
-
-            if len(parts) != 2:
-                raise ValueError("Invalid expression.")
-
-            first_number = float(parts[0])
-            second_number = float(parts[1])
-
-            if operator == "+":
-                return add(first_number, second_number)
-
-            if operator == "-":
-                return subtract(first_number, second_number)
-
-            if operator == "*":
-                return multiply(first_number, second_number)
-
-            if operator == "/":
-                return divide(first_number, second_number)
-
-    raise ValueError("Use an expression such as 20+80.")
+        pos = match.end()
+        if pos == len(expression):
+            if first:
+                raise ValueError("Use an expression such as 20+80.")
+            return add(total, term)
+        operator = expression[pos]
+        if operator not in "+-*/":
+            raise ValueError("Invalid expression.")
+        first = False
+        pos += 1
